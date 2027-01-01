@@ -1,6 +1,6 @@
 # Lotus UI Overhaul
 
-**[Download Lotus v0.2.0](https://github.com/DmChekhov/AS-Lotus-UI-Overhaul/releases/download/v0.2.0/LotusUI-0.14.19-RU-EN.zip)** · [Installation](#installation) · [Controls](#controls) · [Русская версия](README.ru.md)
+**[Download Lotus v0.3.0](https://github.com/DmChekhov/AS-Lotus-UI-Overhaul/releases/download/v0.3.0/LotusUI-0.14.19-RU-EN.zip)** · [Installation](#installation) · [Controls](#controls) · [Русская версия](README.ru.md)
 
 An unofficial interface mod for **Ascension Sandbox**. Browse your Storage Ring as a grid, right-click an equipment slot to see what fits, and check the next festival without leaving the town screen.
 
@@ -12,10 +12,9 @@ An unofficial interface mod for **Ascension Sandbox**. Browse your Storage Ring 
 
 ## Installation
 
-1. Close the game and download [Lotus v0.2.0](https://github.com/DmChekhov/AS-Lotus-UI-Overhaul/releases/download/v0.2.0/LotusUI-0.14.19-RU-EN.zip). The same ZIP supports English and Russian.
-2. Open the folder containing `AscensionSandbox.exe`. **If it already contains `override.cfg`, follow the instructions below before copying files.**
-3. Copy the `Lotus` folder and `override.cfg` next to the executable. Keep all scripts together, including `Locale.gd` for Russian support.
-4. Start the game normally. Press **F5** and open **Storage Ring**. Look for **Grid** and **List** above your items.
+1. Close the game and download [Lotus v0.3.0](https://github.com/DmChekhov/AS-Lotus-UI-Overhaul/releases/download/v0.3.0/LotusUI-0.14.19-RU-EN.zip). The same ZIP supports English and Russian.
+2. Extract the ZIP into the folder containing `AscensionSandbox.exe`. **If you're updating Lotus, replace the files when prompted.** If another mod also uses `override.cfg`, see the instructions below first.
+3. Start the game normally. Press **F5** and open **Storage Ring**. Look for **Grid** and **List** above your items.
 
 ```text
 AscensionSandbox.exe
@@ -53,12 +52,17 @@ Two mods that rearrange the same screen may conflict. If a button disappears, tr
 | **F3 · Market → Trade** | Click to select a lot. Right-click for options, including **Choose amount** for divisible stacks. **Trade** confirms the exchange. |
 | **F3 · Here → Gather** | Toggle tiers **I–VII**. Sort by **Tier** or **Rarity** and click again to reverse the order. **All** restores hidden tiers. |
 
-### In development
+### New in v0.3.0
 
-These features are in the source tree. The v0.2.0 download predates them.
+**F1 · Pin chronicle.** In **Settings → Interface & Display → The game screen**, enable the left column and choose the chronicle's latest lines. Open **F1** and click **Pin chronicle**. Recent events and the cultivation gauge stay on the left when you switch to **F9 · Relations** or another tab. Click **Unpin chronicle** to bring back the tab's filters. The pin lasts for the current session.
 
-- **F7 · Recipe board.** Open a material slot to see a grid of ingredients. The Roman numeral is the grade. The number beside the icon is your stock. Hover for the material's traits and the predicted result, then click to choose. **List** restores the original view.
-- **F1 · Pin chronicle.** Under **Settings → Interface & Display → The game screen**, show the left column and select the chronicle's latest lines. On F1, click **Pin chronicle** above the log to keep recent entries and the cultivation gauge visible on other tabs. Click **Unpin chronicle** to restore the current tab's filters. The pin lasts for this play session.
+![Cultivation progress and recent events beside the Relations tab](docs/screenshots/chronicle-f9-en.png)
+
+**F7 · Recipe board.** Open a material slot to compare ingredients by grade, element and quantity. Hover over an ingredient to preview the result, then click to choose it. Search and category filters work in both **Grid** and **List**.
+
+| Ingredient grid | Result preview |
+| --- | --- |
+| [![Ingredient slots for a pill](docs/screenshots/ingredient-grid-en.png)](docs/screenshots/ingredient-grid-en.png) | [![Predicted effects of a pill with Thunderroot Vine](docs/screenshots/ingredient-preview-en.png)](docs/screenshots/ingredient-preview-en.png) |
 
 ### Towns and events
 
@@ -84,7 +88,7 @@ Each resource has its own filters. For example, hide tier I and II ore while kee
 
 ## Updating and removing Lotus
 
-- **Update** with the game closed. Replace the whole `Lotus` folder and check the three autoload entries above.
+- **Update** by closing the game and extracting the ZIP into the game folder. Replace the files when prompted. If you share `override.cfg` with other mods, keep your merged file.
 - **Remove** the `Lotus` folder and its three entries from `override.cfg`. If Lotus was the only reason for that file, you can remove it or restore your backup.
 
 Lotus uses the game's own actions and leaves the original executable, libraries and game rules intact. The game is required. Screenshots show Ascension Sandbox with Lotus installed. The material names and base weights in [GatherWeights.gd](Lotus/GatherWeights.gd) come from the game's 0.14.19 material data.
