@@ -1,18 +1,20 @@
 # Lotus UI Overhaul
 
-**[Download Lotus v0.1.0](https://github.com/DmChekhov/AS-Lotus-UI-Overhaul/releases/download/v0.1.0/LotusUI-0.14.19.zip)** · [Installation](#installation) · [Controls](#controls) · [Русская версия](README.ru.md)
+**[Download Lotus v0.2.0](https://github.com/DmChekhov/AS-Lotus-UI-Overhaul/releases/download/v0.2.0/LotusUI-0.14.19-RU-EN.zip)** · [Installation](#installation) · [Controls](#controls) · [Русская версия](README.ru.md)
 
 An unofficial interface mod for **Ascension Sandbox**. Browse your Storage Ring as a grid, right-click an equipment slot to see what fits, and check the next festival without leaving the town screen.
 
-**Tested on Windows with Ascension Sandbox 0.14.19**, the modern English interface and a 1920 × 1080 display. Some features rely on English labels. Other languages, Classic UI and other game versions may behave differently.
+**Tested on Windows with Ascension Sandbox 0.14.19** in the modern UI at 1920 × 1080. Lotus supports English and Russian. Other languages, Classic UI and other game versions may behave differently.
+
+**Language support** follows the game’s language setting. Russian controls work with either the built-in Russian translation or an external dictionary. The game supplies item names and descriptions. The mod contains no game translation files.
 
 ![Equipment overview with weapon and armour slots on the left and accessories on the right](docs/screenshots/equipment.png)
 
 ## Installation
 
-1. Close the game and download [`LotusUI-0.14.19.zip`](https://github.com/DmChekhov/AS-Lotus-UI-Overhaul/releases/download/v0.1.0/LotusUI-0.14.19.zip) from the release.
+1. Close the game and download [Lotus v0.2.0](https://github.com/DmChekhov/AS-Lotus-UI-Overhaul/releases/download/v0.2.0/LotusUI-0.14.19-RU-EN.zip). The same ZIP supports English and Russian.
 2. Open the folder containing `AscensionSandbox.exe`. **If it already contains `override.cfg`, follow the instructions below before copying files.**
-3. Extract the `Lotus` folder and `override.cfg` next to the executable. Keep all nine scripts together.
+3. Copy the `Lotus` folder and `override.cfg` next to the executable. Keep all scripts together, including `Locale.gd` for Russian support.
 4. Start the game normally. Press **F5** and open **Storage Ring**. Look for **Grid** and **List** above your items.
 
 ```text
@@ -22,7 +24,7 @@ Lotus/
     Equipment.gd
     Inventory.gd
     Location.gd
-    … six supporting scripts
+    … supporting scripts
 ```
 
 <details>

@@ -6,6 +6,7 @@ const TAB_PATH := "res://src/Ui/Tabs/LocationTab.cs"
 const PORTRAIT := "res://src/Ui/Widgets/Portrait.cs"
 const TILE := "res://src/Ui/Widgets/LandTile.cs"
 const TRADE_BOARD := "res://src/Ui/Widgets/TradeBoard.cs"
+const L := preload("res://Lotus/Locale.gd")
 const MarketGrid := preload("res://Lotus/Market.gd")
 const GatherFilters := preload("res://Lotus/Gather.gd")
 const HereActions := preload("res://Lotus/HereActions.gd")
@@ -17,13 +18,13 @@ const JADE := Color("8ed7c5")
 const FETCH := &"_lotus_collecting"
 const RETURN := &"_lotus_people"
 const MAP_KEYS := {
-    "danger, calm to deadly": "Danger · calm to deadly",
-    "qi, against the rest of the place": "Qi compared to other tiles",
-    "past this month's steps": "Costs at least 1 month",
-    "a tribulation's scar": "Tribulation scar",
-    "a battle's scar": "Battle scar",
-    "a point found": "Discovered site",
-    "something hidden (your eyes)": "Hidden site spotted",
+    "danger, calm to deadly": ["Danger · calm to deadly", "Опасность от низкой до смертельной"],
+    "qi, against the rest of the place": ["Qi compared to other tiles", "Относительный уровень ци"],
+    "past this month's steps": ["Costs at least 1 month", "В пути не меньше месяца"],
+    "a tribulation's scar": ["Tribulation scar", "След небесного испытания"],
+    "a battle's scar": ["Battle scar", "След битвы"],
+    "a point found": ["Discovered site", "Открытое место"],
+    "something hidden (your eyes)": ["Hidden site spotted", "Замечен тайник"],
 }
 
 func _ready() -> void:
@@ -243,7 +244,7 @@ func _map_notes(rail: VBoxContainer, grid: GridContainer, summary: RichTextLabel
     var steps: RegExMatch
     if summary:
         var pattern := RegEx.create_from_string("(?i)^Steps: ([0-9]+) of ([0-9]+) left this month")
-        steps = pattern.search(summary.get_parsed_text().rsplit("\n",true,1)[-1])
+        steps = pattern.search(L.raw(summary).rsplit("\n",true,1)[-1])
     var entries: Array[HBoxContainer] = []
     if legend:
         for row in legend.get_children():
@@ -267,23 +268,26 @@ func _map_notes(rail: VBoxContainer, grid: GridContainer, summary: RichTextLabel
         var total := steps.get_string(2)
         var head := HBoxContainer.new()
         notes.add_child(head)
-        var title := _label("Steps left this month",14,GOLD)
+        var title := _label(L.t("Steps left this month","Шагов до конца месяца"),14,GOLD)
         title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
         head.add_child(title)
         var count := _label(left+" / "+total,15,JADE if left!="0" else Color("e9997a"))
         count.clip_text=false
         count.text_overrun_behavior=TextServer.OVERRUN_NO_TRIMMING
         head.add_child(count)
-        notes.add_child(_label("1 step per tile, even diagonally.",13,PAPER))
+        notes.add_child(_label(L.t("1 step per tile, even diagonally.","1 шаг на клетку, даже по диагонали."),13,PAPER))
         var heart := grid.get_child(-1) as Button
         var destination := heart.tooltip_text.to_lower() if heart else ""
-        var advice := "More danger, qi and loot deeper in."
+        var advice := L.t("More danger, qi and loot deeper in.","В центре больше угроз, ци и добычи.")
         if "market square" in destination:
-            advice = "Danger drops toward the market."
+            advice = L.t("Danger drops toward the market.","Ближе к рынку безопаснее.")
         elif "the peak" in destination or "ancestral hall" in destination:
-            advice = "Safer and richer in qi at the heart."
+            advice = L.t("Safer and richer in qi at the heart.","В центре безопаснее и больше ци.")
         notes.add_child(_label(advice,13,DIM))
-        panel.tooltip_text = "Monthly steps equal a quarter of your travel speed,\nadjusted for roads and limited to 1–10.\nBeyond your remaining steps, travel takes time.\nHover over a tile to see the cost before moving."
+        L.keep(panel)
+        panel.tooltip_text = L.t(
+            "Monthly steps equal a quarter of your travel speed,\nadjusted for roads and limited to 1–10.\nBeyond your remaining steps, travel takes time.\nHover over a tile to see the cost before moving.",
+            "За месяц можно пройти от 1 до 10 шагов.\nЗапас шагов равен четверти скорости пути с учётом дорог.\nКогда шаги закончатся, на переходы будет уходить время.\nНаведите курсор на клетку, чтобы узнать время в пути.")
         var split := summary.text.rfind("\n")
         if split>=0:
             summary.text=summary.text.left(split)
@@ -302,7 +306,9 @@ func _map_notes(rail: VBoxContainer, grid: GridContainer, summary: RichTextLabel
         var caption := row.get_child(1) as Label
         mark.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
         mark.reparent(keys,false)
-        caption.text=MAP_KEYS.get(caption.text,caption.text)
+        var names: Array = MAP_KEYS.get(caption.text,[])
+        L.keep(caption)
+        caption.text=L.t(names[0],names[1]) if names else L.game(caption.text)
         caption.add_theme_font_size_override("font_size",13)
         caption.add_theme_color_override("font_color",PAPER)
         caption.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -314,10 +320,10 @@ func _map_notes(rail: VBoxContainer, grid: GridContainer, summary: RichTextLabel
 func _people(rail: VBoxContainer, shelf: VBoxContainer, people: Button) -> void:
     var heading := HBoxContainer.new()
     rail.add_child(heading)
-    var title := _label(people.text,16,GOLD)
+    var title := _label(L.game(people.text),16,GOLD)
     title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
     heading.add_child(title)
-    var tip := _label("Right-click to interact",13,DIM)
+    var tip := _label(L.t("Right-click to interact","ПКМ — действия"),13,DIM)
     tip.clip_text = false
     tip.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
     tip.visible = shelf!=null and shelf.get_child_count()>0
@@ -337,16 +343,18 @@ func _people(rail: VBoxContainer, shelf: VBoxContainer, people: Button) -> void:
             _person(rows,original)
     if not rows.get_child_count():
         if people.text.ends_with("(0)"):
-            rows.add_child(_label("No one nearby",14,DIM))
+            rows.add_child(_label(L.t("No one nearby","Рядом никого нет"),14,DIM))
     var total := people.text.get_slice("(",1).to_int()
     if total>rows.get_child_count():
         var all := Button.new()
-        all.text="View all people"
+        L.keep(all)
+        all.text=L.t("View all people","Показать всех")
         all.pressed.connect(_invoke.bind(people))
         rows.add_child(all)
 
 func _label(text: String, font_size: int, color: Color) -> Label:
     var l := Label.new()
+    L.keep(l)
     l.text=text
     l.add_theme_color_override("font_color",color)
     l.add_theme_font_size_override("font_size",font_size)
@@ -398,14 +406,16 @@ func _person(rows: VBoxContainer, original: Control) -> void:
         return
     var who := (texts[0] as RichTextLabel).get_parsed_text().trim_prefix("▸").trim_prefix("▾").strip_edges()
     var details := (texts[1] as RichTextLabel).get_parsed_text().strip_edges() if texts.size()>1 else ""
-    var parts := details.split("  ·  ")
+    # The Russian catalogues vary the spacing around the detail separator.
+    var parts := details.split(L.t("  ·  ","·"))
     var relation := ""
     var portrait: Control
     for part in first.get_children():
-        if part is Label: relation=part.text
+        if part is Label: relation=L.game(part.text)
         if _is_script(part,PORTRAIT): portrait=part
     var action := _interact(original)
     var card := Button.new()
+    L.keep(card)
     card.custom_minimum_size=Vector2(0,68)
     card.tooltip_text=who+"\n"+details+"\n"+relation
     card.add_theme_stylebox_override("normal",_frame("1c1826","493d38"))
@@ -417,7 +427,7 @@ func _person(rows: VBoxContainer, original: Control) -> void:
         card.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
         card.pressed.connect(_invoke.bind(action))
     elif action:
-        card.tooltip_text+="\n"+action.tooltip_text
+        card.tooltip_text+="\n"+L.game(action.tooltip_text)
     rows.add_child(card)
     var line := HBoxContainer.new()
     line.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -436,8 +446,8 @@ func _person(rows: VBoxContainer, original: Control) -> void:
     line.add_child(info)
     info.add_child(_label(who,15,PAPER))
     if not parts.is_empty():
-        info.add_child(_label(parts[0],13,GOLD))
-    var extra := parts[1] if parts.size()>1 else ""
+        info.add_child(_label(parts[0].strip_edges(),13,GOLD))
+    var extra := parts[1].strip_edges() if parts.size()>1 else ""
     if relation:
         extra+=("  ·  " if extra else "")+relation
     info.add_child(_label(extra,13,JADE if "+" in relation else DIM))

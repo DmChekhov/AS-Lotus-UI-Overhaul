@@ -39,13 +39,18 @@ func build(board: VBoxContainer, scroll: ScrollContainer) -> void:
     modes = HBoxContainer.new()
     modes.name="MarketModes"
     modes.add_theme_constant_override("separation",6)
-    var grid := _button("Grid")
-    var listing := _button("List")
+    var grid := _button(L.t("Grid","Сетка"))
+    var listing := _button(L.t("List","Список"))
     modes.add_child(grid)
     modes.add_child(listing)
     grid.pressed.connect(_mode.bind(true))
     listing.pressed.connect(_mode.bind(false))
-    var hint := _label("  Click to select    ·    Right-click for options    ·    Trade to confirm",14,Color("bfb39f"))
+    var hint := _label(L.t("  Click to select    ·    Right-click for options    ·    Trade to confirm",
+        "  ЛКМ — выбор   ·   ПКМ — действия"),14,Color("bfb39f"))
+    if L.ru():
+        hint.tooltip_text = "Подтвердите сделку кнопкой «" + L.game("Trade") + "»."
+        hint.resized.connect(func():
+            hint.text = "  ЛКМ — выбор   ·   ПКМ — действия" if hint.size.x >= 256 else "  ПКМ — действия" if hint.size.x >= 136 else "")
     hint.clip_text=true
     hint.size_flags_horizontal=Control.SIZE_EXPAND_FILL
     modes.add_child(hint)
@@ -143,11 +148,17 @@ func _offer(row: VBoxContainer, buying: bool) -> Dictionary:
                 if line is RichTextLabel:
                     sub=line.get_parsed_text()
                 elif line is Label:
-                    sub=line.text
+                    sub=L.game(line.text)
     if not icon or not icon.texture or not title or not check:
         return {}
+    # A translated caption can move the quantity. Read it from the original
+    # row and keep the translated caption solely for display.
+    var raw := L.raw(title).trim_prefix("▸").trim_prefix("▾").strip_edges()
     var heading := title.get_parsed_text().trim_prefix("▸").trim_prefix("▾").strip_edges()
-    var mult := count_prefix.search(heading)
+    if L.ru() and ("▸" in heading or "▾" in heading):
+        # A possessive clan name can move the disclosure arrow into the name.
+        heading=L.game(raw)
+    var mult := count_prefix.search(raw)
     var qty := mult.get_string(1).replace(",","") if mult else "1"
     if step:
         qty=str(step.get("Most"))
@@ -156,14 +167,27 @@ func _offer(row: VBoxContainer, buying: bool) -> Dictionary:
     var tip := heading
     if sub:
         tip+="\n"+(sub if goods else sub.get_slice("  ·  ",0))
-    if title.tooltip_text and not title.tooltip_text in tip:
-        tip+="\n\n"+title.tooltip_text
+    var detail := L.game(title.tooltip_text)
+    if detail and not detail in tip:
+        tip+="\n\n"+detail
     if coins:
-        tip+="\n\n"+coins+" spirit stones"+(" each" if unit else " for the lot" if qty!="1" else "")
+        if L.ru():
+            coins=coins.replace(",","\u00a0")
+            tip+="\n\n"+_ru_cost(coins)+(" за штуку" if unit else " за весь лот" if qty!="1" else "")
+        else:
+            tip+="\n\n"+coins+" spirit stones"+(" each" if unit else " for the lot" if qty!="1" else "")
     if check.disabled:
-        tip+="\n"+check.tooltip_text
+        tip+="\n"+L.game(check.tooltip_text)
     return {"key":str(row.get_instance_id()),"icon":icon.texture,"count":qty,"mark":"","tip":tip,
         "check":check,"step":step,"price":coins,"unit":unit,"buying":buying,"heading":heading,"selected":-1}
+
+func _ru_cost(coins:String) -> String:
+    var n:=coins.replace("\u00a0","").to_int()%100
+    if n<11 or n>14:
+        match n%10:
+            1: return coins+" духовный камень"
+            2,3,4: return coins+" духовных камня"
+    return coins+" духовных камней"
 
 func _market_tile(entry: Dictionary) -> Button:
     var tile := _tile(entry)
@@ -184,7 +208,7 @@ func _market_tile(entry: Dictionary) -> Button:
         tile.add_child(name_label)
     var price: String = entry.price
     if entry.unit:
-        price+=" ea."
+        price+=L.t(" ea.","/шт.")
     var tag := _label(price,14 if price.length()<7 else 11,GOLD if entry.buying else JADE)
     tag.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     tag.position=Vector2(3,h-24)
@@ -250,22 +274,24 @@ func _options(tile: Button, e: Dictionary, all_tiles: Dictionary) -> void:
         return
     var stack := VBoxContainer.new()
     stack.add_theme_constant_override("separation",3)
-    var caption := _label("Buying" if e.buying else "Selling",14,GOLD if e.buying else JADE)
+    var caption := _label(L.t("Buying","Покупка") if e.buying else L.t("Selling","Продажа"),
+        14,GOLD if e.buying else JADE)
     caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
     stack.add_child(caption)
     if e.step:
         for amount in [1,int(e.count)]:
-            var action := _button("Select 1" if amount==1 else "Select all ("+e.count+")")
+            var action := _button(L.t("Select 1","Выбрать 1") if amount==1 else L.t("Select all (%s)","Выбрать всё (%s)")%e.count)
             action.custom_minimum_size.x=168
             action.pressed.connect(_choose.bind(e,amount))
             stack.add_child(action)
         var ask := e.step.get("asked") as Button
         if ask:
-            var custom := _button("Choose amount…")
+            var custom := _button(L.t("Choose amount…","Количество…"))
             custom.pressed.connect(_invoke.bind(ask))
             stack.add_child(custom)
     if not e.step or e.check.button_pressed:
-        var toggle := _button("Deselect" if e.check.button_pressed else "Select lot" if e.count!="1" else "Select item")
+        var select_text := L.t("Select lot","Выбрать лот") if e.count!="1" else L.t("Select item","Выбрать предмет")
+        var toggle := _button(L.t("Deselect","Снять выбор") if e.check.button_pressed else select_text)
         toggle.custom_minimum_size.x=168
         toggle.pressed.connect(_choose.bind(e,-1))
         stack.add_child(toggle)

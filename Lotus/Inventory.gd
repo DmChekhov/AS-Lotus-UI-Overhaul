@@ -1,13 +1,31 @@
 extends Node
-## External UI for Ascension Sandbox 0.14.19, Windows, English modern UI.
+## External UI for Ascension Sandbox 0.14.19, Windows, modern UI.
 ## Only uses nodes constructed by the game. No changes to the game or save files.
 
+const L := preload("res://Lotus/Locale.gd")
 const CELL := 68
 const GAP := 6
 const GOLD := Color("f4ce79")
 const PAPER := Color("e1d6be")
 const INK := Color("161320")
 const RANKS := {"8a8590":"I", "79bb62":"II", "71a2db":"III", "b98cff":"IV", "e8c66e":"V", "f08a3a":"VI", "ff5a4a":"VII"}
+# Ui.FoldHead translates the complete heading *with* its count, then uppercases
+# it. Both catalogues can translate just the first word of the resulting title.
+const RU_SECTIONS := {
+    "MATERIALS":"Материалы", "SEEDS":"Семена", "PILLS":"Пилюли", "WEAPONS":"Оружие",
+    "ARMOUR":"Доспехи", "TALISMANS":"Талисманы", "FORMATION DISKS":"Диски формаций",
+    "ФОРМАЦИЯ DISKS":"Диски формаций", "PUPPETS":"Марионетки", "MANUALS":"Руководства",
+    "ACCESSORIES":"Аксессуары", "TRADE GOODS":"Товары", "ESSENCE BLOOD":"Кровь родословной",
+    "PROSTHETICS":"Протезы", "TOOLS":"Инструменты", "POISONS":"Яды",
+    "HEAVEN TREASURES":"Небесные сокровища", "GU":"Гу", "BEAST EGGS":"Яйца зверей",
+    "TOTEMS":"Тотемы", "ARTWORKS":"Произведения", "FOOD":"Еда", "SEALED RINGS":"Запечатанные кольца",
+    "SOUL JARS":"Сосуды для душ", "ДУША JARS":"Сосуды для душ", "FLESH":"Плоть", "CURIOS":"Диковины",
+    "CORES":"Ядра", "HERBS":"Травы", "ORES":"Руда", "JADES":"Нефрит", "WOODS":"Древесина",
+    "PAPERS":"Бумага", "INKS":"Чернила", "TIMBER":"Брус", "INGOTS":"Слитки", "PLATES":"Пластины",
+    "EXTRACTS":"Экстракты", "BLOOD ESSENCE":"Эссенция крови", "FLESH IRON":"Железо плоти",
+    "ЭССЕНЦИЯ КРОВИ":"Эссенция крови", "КРОВАВАЯ ЭССЕНЦИЯ":"Эссенция крови",
+    "SOUL PEARLS":"Жемчужины душ", "ДУША PEARLS":"Жемчужины душ", "BEAST SOUL PEARLS":"Жемчужины звериных душ"
+}
 var use_grid := true
 var selected := ""
 var pending := ""
@@ -20,6 +38,15 @@ func _ready() -> void:
     get_tree().node_added.connect(_added)
 
 func _added(node: Node) -> void:
+    if node is Label and node.name == &"KeyHint" and node.text == "Esc":
+        # A key name, even when the game would translate it as "Выход".
+        L.keep(node)
+    if node is Button:
+        if node.text.begins_with("Guide"):
+            # The shortcut action is bound just after the button enters the tree.
+            L.compact.call_deferred(node)
+        elif node.has_meta("page_button") or node.text == "Clear":
+            L.compact(node)
     # Observe the inventory page only. Equipment, shops and Classic stay native.
     if node is Label and node.text.begins_with("Storage Ring  ·  "):
         # The game attaches the scroll area and its column after the heading.
@@ -64,11 +91,12 @@ func _page(page: VBoxContainer, scroll: ScrollContainer, column: VBoxContainer) 
     bar.name = "LotusModes"
     page.add_child(bar)
     page.move_child(bar,scroll.get_index())
-    var grid := _button("Grid")
-    var listing := _button("List")
+    var grid := _button(L.t("Grid","Сетка"))
+    var listing := _button(L.t("List","Список"))
     bar.add_child(grid)
     bar.add_child(listing)
-    var hint := _label("  Hover for details    ·    Right-click for actions    ·    Ctrl-click to tick",14,Color("bfb39f"))
+    var hint := _label(L.t("  Hover for details    ·    Right-click for actions    ·    Ctrl-click to tick",
+        "  Наведение — описание    ·    ПКМ — действия    ·    Ctrl + ЛКМ — отметить"),14,Color("bfb39f"))
     hint.clip_text = true
     hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     bar.add_child(hint)
@@ -78,11 +106,10 @@ func _page(page: VBoxContainer, scroll: ScrollContainer, column: VBoxContainer) 
     # Keep both states in the same order. The game rebuilds the page after a toggle.
     for original in sections:
         var expanded := original.text.begins_with("▼")
-        var caption := original.text.substr(1).strip_edges().trim_prefix("MATERIALS: ")
-        var tab := _button(("▼ " if expanded else "▶ ")+caption.to_lower().capitalize())
+        var tab := _button(("▼ " if expanded else "▶ ")+_section_caption(original.text))
         _style(tab,expanded)
         tab.disabled = original.disabled
-        tab.tooltip_text = original.tooltip_text
+        tab.tooltip_text = L.t(original.tooltip_text,"Свернуть раздел" if expanded else "Развернуть раздел")
         tab.pressed.connect(_invoke.bind(original))
         folds.add_child(tab)
     var flow := _flow()
@@ -115,6 +142,19 @@ func _page(page: VBoxContainer, scroll: ScrollContainer, column: VBoxContainer) 
     change.call(use_grid)
     view.tree_exiting.connect(_close)
 
+func _section_caption(heading: String) -> String:
+    var caption := heading.substr(1).strip_edges().trim_prefix("MATERIALS: ")
+    if not L.ru():
+        return caption.to_lower().capitalize()
+    caption = caption.trim_prefix("МАТЕРИАЛЫ: ").strip_edges()
+    var split := caption.rfind(" ")
+    var count := ""
+    if split>0 and caption.substr(split+1).replace(",","").is_valid_int():
+        count = caption.substr(split)
+        caption = caption.left(split).strip_edges().trim_suffix(":").trim_suffix(" ·")
+    var title: String = RU_SECTIONS.get(caption,caption.to_lower().capitalize())
+    return title+count
+
 func _collect(node: Node, entries: Array[Dictionary]) -> void:
     var key := str(node.get_meta("anchor",""))
     if key.begins_with("item:") or key.begins_with("group:"):
@@ -140,36 +180,45 @@ func _collect(node: Node, entries: Array[Dictionary]) -> void:
                     if second is RichTextLabel:
                         sub = second.get_parsed_text().get_slice("  ·  ",0)
                     elif second is Label:
-                        sub = second.text
+                        sub = L.game(second.text)
         if not icon or not icon.texture or not title:
             return
-        var heading := title.get_parsed_text()
-        var name_line := heading.trim_prefix("▸").trim_prefix("▾").strip_edges()
+        # Count and state come from the original row. The displayed caption
+        # may already contain translated text with a rearranged prefix.
+        var heading := L.raw(title)
+        var raw_name := heading.trim_prefix("▸").trim_prefix("▾").strip_edges()
+        var name_line := title.get_parsed_text().trim_prefix("▸").trim_prefix("▾").strip_edges()
+        if L.ru():
+            name_line = name_line.replace("▸ ","").replace("▾ ","").replace("(equipped)","(надето)").replace("(locked)","(закреплено)")
         var group := key.begins_with("group:")
         var quantity := "1"
-        var found := count_suffix.search(name_line) if group else count_prefix.search(name_line)
+        var found := count_suffix.search(raw_name) if group else count_prefix.search(raw_name)
         if found:
             quantity = found.get_string(1).replace(",","")
         var details := name_line+"\n"+sub
         if not title.tooltip_text.is_empty():
-            details += "\n\n"+title.tooltip_text
+            details += "\n\n"+L.game(title.tooltip_text)
         if not price.is_empty():
-            details += "\n\n"+price.trim_suffix(" each")+" spirit stones"+(" each" if price.ends_with(" each") else "")
+            details += "\n\n"+price.trim_suffix(" each")+L.t(" spirit stones"," дух. камней")
+            if price.ends_with(" each"):
+                details += L.t(" each"," за шт.")
         var mark := ""
         if group:
             var expanded := heading.begins_with("▾")
             mark = "−" if expanded else "+"
             if expanded:
                 quantity = ""
-            details += "\nClick to collapse this group." if expanded else "\nClick to see individual items."
-        elif "(locked)" in name_line or (check and check.tooltip_text.begins_with("Locked:")):
+            details += "\n"+(L.t("Click to collapse this group.","Нажмите, чтобы свернуть группу.") if expanded else
+                L.t("Click to see individual items.","Нажмите, чтобы увидеть каждый предмет."))
+        elif "(locked)" in raw_name or (check and check.tooltip_text.begins_with("Locked:")):
             mark = "◆"
-        elif "(equipped)" in name_line or (check and check.tooltip_text.begins_with("Worn or held:")):
-            mark = "E"
+        elif "(equipped)" in raw_name or (check and check.tooltip_text.begins_with("Worn or held:")):
+            mark = L.t("E","Н")
         if check and check.button_pressed:
             mark = "✓"
         entries.append({"key":key, "row":node, "title":title, "icon":icon.texture, "count":quantity,
-            "group":group, "check":check, "tip":details, "mark":mark})
+            "group":group, "check":check, "tip":details, "mark":mark,
+            "heading":name_line, "raw_heading":raw_name})
         return
     # Grouped rows can contain several individual qualities inside a panel.
     if node is Container:
@@ -194,6 +243,7 @@ func _flow() -> HFlowContainer:
 
 func _label(text: String, size: int, color: Color) -> Label:
     var label := Label.new()
+    L.keep(label)
     label.text = text
     label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -205,6 +255,7 @@ func _label(text: String, size: int, color: Color) -> Label:
 
 func _button(text: String) -> Button:
     var btn := Button.new()
+    L.keep(btn)
     btn.text = text
     btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
     btn.custom_minimum_size = Vector2(84,32)
@@ -225,6 +276,7 @@ func _style(btn: Button, active: bool, danger: bool=false) -> void:
 
 func _tile(entry: Dictionary) -> Button:
     var tile := Button.new()
+    L.keep(tile)
     tile.custom_minimum_size = Vector2(CELL,CELL)
     tile.tooltip_text = entry.tip
     tile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -336,9 +388,17 @@ func _show(tile: Button, entry: Dictionary, slots: Dictionary) -> void:
         for original in group.get_children():
             if not original is Button or not original.visible:
                 continue
-            var action := _button(original.text)
+            var caption := L.game(original.text)
+            if L.ru():
+                match original.text:
+                    "Use": caption = "Использовать"
+                    "Destroy": caption = "Уничтожить"
+                    "Equip": caption = "Надеть"
+                    "Unequip": caption = "Снять"
+                    "Name it...": caption = "Дать название…"
+            var action := _button(caption)
             action.disabled = original.disabled
-            action.tooltip_text = original.tooltip_text
+            action.tooltip_text = L.game(original.tooltip_text)
             action.custom_minimum_size.x = 154
             action.alignment = HORIZONTAL_ALIGNMENT_LEFT
             _style(action,false,danger)

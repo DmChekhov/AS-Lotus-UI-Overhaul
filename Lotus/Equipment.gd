@@ -10,6 +10,14 @@ const BRASS := Color("e8c66e")
 const TEXT := Color("d9c9a3")
 const KEYS := ["weapon","Head","Neck","Shoulders","Chest","Abdomen","Arms","Wrists","Fingers","Legs",
                "Hairpin","Earrings","Necklace","Bracelet","Ring","Pendant"]
+# Keep the captions short enough for the two columns at 1080p. The keys
+# remain the game's slot identifiers regardless of the active dictionary.
+const SLOTS_RU := {
+    "weapon":"Основная рука","Head":"Шлем","Neck":"Горжет","Shoulders":"Наплечники",
+    "Chest":"Нагрудник","Abdomen":"Боевой пояс","Arms":"Наручи","Wrists":"Запястья",
+    "Fingers":"Напальчники","Legs":"Поножи","Hairpin":"Шпилька","Earrings":"Серьги",
+    "Necklace":"Ожерелье","Bracelet":"Браслет","Ring":"Кольцо","Pendant":"Подвеска"
+}
 const GROUPS := [
     [["Head","Shoulders","Arms","weapon","Legs"],["Neck","Chest","Abdomen","Wrists","Fingers"]],
     [["Hairpin","Bracelet","Ring"],["Earrings","Necklace","Pendant"]]
@@ -30,6 +38,7 @@ var requested := ""
 var focus_key := ""
 var hovered := ""
 var owner_id := 0
+var worn_ru := false
 
 func _ready() -> void:
     get_tree().node_added.connect(_observe)
@@ -50,8 +59,9 @@ func _inspect(id: int) -> void:
         return
     if tab.has_node("LotusOutfit"):
         return
-    if owner_id!=tab.get_instance_id():
+    if owner_id!=tab.get_instance_id() or worn_ru!=L.ru():
         owner_id=tab.get_instance_id()
+        worn_ru=L.ru()
         worn.clear()
         returning=""
         requested=""
@@ -117,8 +127,13 @@ func _slots(tab: Control) -> Dictionary:
             var head:=tip.get_slice("\n",0)
             var slot:=head.get_slice(": ",0)
             var item:=head.substr(slot.length()+2)
-            result[KEYS[i]]={"slot":slot,"item":item,"filled":item!="nothing worn",
-                "count":tip.get_slice("\n",1).to_int(),"tip":tip}
+            var filled:=item!="nothing worn"
+            var count:=tip.get_slice("\n",1).to_int()
+            if L.ru():
+                slot=SLOTS_RU[KEYS[i]]
+                tip=slot+" — "+(L.game(item) if filled else "пусто")
+                tip+="\n"+("Подходит предметов — %d"%count if count else "В кольце нет подходящих вещей")
+            result[KEYS[i]]={"slot":slot,"item":item,"filled":filled,"count":count,"tip":tip}
     if temp:
         temp.free()
     return result
@@ -130,7 +145,7 @@ func _items(column: VBoxContainer) -> Dictionary:
     var bucket:=fitted
     var more: Button
     for node in column.get_children():
-        if node is RichTextLabel and node.get_parsed_text().begins_with("Readied:"):
+        if node is RichTextLabel and L.raw(node).begins_with("Readied:"):
             bucket=ready
         if node is HSeparator:
             bucket=carried
@@ -165,6 +180,7 @@ func _game_theme(node:Node) -> Theme:
 
 func _gear_button(caption:String,as_tab:=false) -> Button:
     var b:=Button.new()
+    L.keep(b)
     b.text=caption
     b.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
     if as_tab:
@@ -175,6 +191,7 @@ func _gear_button(caption:String,as_tab:=false) -> Button:
 
 func _caption(caption:String,tint:Color=TEXT) -> Label:
     var l:=Label.new()
+    L.keep(l)
     l.text=caption
     l.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
     l.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -190,11 +207,12 @@ func _overview(tab: VBoxContainer, scroll: ScrollContainer, data: Dictionary) ->
     bar.name="LotusOutfit"
     tab.add_child(bar)
     tab.move_child(bar,scroll.get_index())
-    var overview:=_gear_button("Overview",true)
-    var list:=_gear_button("List",true)
+    var overview:=_gear_button(L.t("Overview","Обзор"),true)
+    var list:=_gear_button(L.t("List","Список"),true)
     bar.add_child(overview)
     bar.add_child(list)
-    var hint:=_caption("  Right-click a slot to change gear     ·     + shows how many items fit",DIM)
+    var hint:=_caption(L.t("  Right-click a slot to change gear     ·     + shows how many items fit",
+        "  ПКМ — сменить снаряжение    ·    Число с «+» показывает, сколько вещей подходит"),DIM)
     hint.add_theme_font_size_override("font_size",14)
     hint.size_flags_horizontal=Control.SIZE_EXPAND_FILL
     hint.clip_text=true
@@ -236,8 +254,9 @@ func _figure(parent: Container, idx:int, data:Dictionary, tab:Control) -> void:
     heading.custom_minimum_size.y=35
     stack.add_child(heading)
     var title:=Label.new()
+    L.keep(title)
     title.theme_type_variation="HeaderLabel"
-    title.text="Weapon & armour" if idx==0 else "Accessories"
+    title.text=L.t("Weapon & armour","Оружие и броня") if idx==0 else L.t("Accessories","Украшения")
     title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
     title.clip_text=true
     heading.add_child(title)
@@ -256,6 +275,7 @@ func _figure(parent: Container, idx:int, data:Dictionary, tab:Control) -> void:
             if detail.filled:
                 filled+=1
             var btn:=Button.new()
+            L.keep(btn)
             btn.name=key
             btn.button_mask=MOUSE_BUTTON_MASK_LEFT|MOUSE_BUTTON_MASK_RIGHT
             btn.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
@@ -371,6 +391,29 @@ func _open_slot(tab:Control,key:String) -> void:
     requested=key
     tab.call_deferred("DevEquipment",key)
 
+# Split the native heading before translating. The spelling and placement of
+# the nurture and equipped markers differ between the Russian catalogues.
+func _fitting_text(item:Dictionary) -> void:
+    var heading:String=item.heading
+    var raw:String=item.raw_heading
+    var name_only:=raw.get_slice("  nurtured",0)
+    var status:=""
+    if "  nurtured" in raw:
+        var after:=raw.get_slice("  nurtured",1)
+        if L.ru():
+            after=after.trim_suffix(" (equipped)").strip_edges()
+            var pct:=after.find("%")
+            status="Взращено на "+after.left(pct+1) if pct>=0 else "Взращивание"
+            var rest:=after.substr(pct+1).strip_edges()
+            if rest:
+                status+="  ·  "+L.game(rest)
+        else:
+            status="Nurtured"+after
+    var short_title:=name_only.trim_suffix(" (equipped)")
+    item.fitting_title=heading if short_title==raw else L.game(short_title)
+    item.short_name=item.fitting_title if L.ru() else name_only
+    item.fitting_info=(status+"  ·  " if status else "")+item.tip.substr(heading.length()).strip_edges()
+
 func _picker(tab:Control,key:String,current:Dictionary,pieces:Dictionary) -> void:
     _close()
     menu=CanvasLayer.new()
@@ -399,16 +442,18 @@ func _picker(tab:Control,key:String,current:Dictionary,pieces:Dictionary) -> voi
     var top:=HBoxContainer.new()
     box.add_child(top)
     var name_label:=Label.new()
+    L.keep(name_label)
     name_label.text=current.slot
     name_label.theme_type_variation="HeaderLabel"
     name_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
     top.add_child(name_label)
-    var close:=_gear_button("Close")
+    var close:=_gear_button(L.t("Close","Закрыть"))
     close.pressed.connect(_close)
     top.add_child(close)
     box.add_child(HSeparator.new())
     if pieces.equipped.is_empty() and pieces.ready.is_empty() and pieces.carried.is_empty():
-        var empty:=_caption("Nothing in your storage ring fits this slot.",DIM)
+        var empty:=_caption(L.t("Nothing in your storage ring fits this slot.",
+            "В кольце хранения нет подходящих вещей."),DIM)
         empty.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
         empty.custom_minimum_size.y=105
         box.add_child(empty)
@@ -439,6 +484,7 @@ func _picker(tab:Control,key:String,current:Dictionary,pieces:Dictionary) -> voi
     title.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
     right.add_child(title)
     var info:=RichTextLabel.new()
+    L.keep(info)
     info.size_flags_vertical=Control.SIZE_EXPAND_FILL
     right.add_child(info)
     var apply:=_gear_button("")
@@ -452,26 +498,29 @@ func _picker(tab:Control,key:String,current:Dictionary,pieces:Dictionary) -> voi
             other.tooltip_text="" if other==tile else options[other].short_name
         var item:Dictionary=options[tile]
         var action:=item.action as Button
-        var heading:String=item.tip.get_slice("\n",0)
-        title.text=heading.get_slice("  nurtured",0).trim_suffix(" (equipped)")
-        info.text=item.tip.substr(heading.length()).strip_edges()
-        if "  nurtured" in heading:
-            info.text="Nurtured"+heading.get_slice("  nurtured",1)+"  ·  "+info.text
+        title.text=item.fitting_title
+        info.text=item.fitting_info
         if action and action.disabled and action.tooltip_text:
-            info.text+="\n\n"+action.tooltip_text
+            info.text+="\n\n"+L.game(action.tooltip_text)
         elif action and action.text.begins_with("Equip") and current.filled:
-            info.text+="\n\nReplaces "+current.item
+            info.text+="\n\n"+L.t("Replaces ","Заменит ")+L.game(current.item)
         info.scroll_to_line(0)
-        apply.text="Unequip" if action and action.text=="Unequip" else "Equip" if action else "View in list"
+        if action:
+            apply.text=L.t("Unequip","Снять") if action.text=="Unequip" else L.t("Equip","Надеть")
+        else:
+            apply.text=L.t("View in list","Открыть в списке")
         apply.disabled=action.disabled if action else false
-        apply.tooltip_text=action.tooltip_text if action else "See the full set of actions for this item"
+        apply.tooltip_text=L.game(action.tooltip_text) if action else L.t("See the full set of actions for this item",
+            "Показать все действия с этим предметом")
         apply.set_meta("choice",action if action else tab)
     var first:Button
     for part in ["equipped","ready","carried"]:
         var entries:Array=pieces[part]
         if entries.is_empty():
             continue
-        var caption:String={"equipped":"Worn now","ready":"Other hands & flying","carried":"Fits this slot"}[part]
+        var caption:String={"equipped":L.t("Worn now","Надето"),
+            "ready":L.t("Other hands & flying","В руках и в полёте"),
+            "carried":L.t("Fits this slot","Подходят")}[part]
         var header:=_caption(caption+"  ·  "+str(entries.size()),JADE if part=="equipped" else TEXT)
         header.theme_type_variation="SectionLabel"
         header.uppercase=true
@@ -480,7 +529,7 @@ func _picker(tab:Control,key:String,current:Dictionary,pieces:Dictionary) -> voi
         groups.add_child(flow)
         for e in entries:
             var tile:=_tile(e)
-            e.short_name=e.tip.get_slice("\n",0).get_slice("  nurtured",0)
+            _fitting_text(e)
             # Retain the game's own grade-coloured rim inside the button frame.
             var sprite:=tile.get_child(0) as TextureRect
             sprite.texture=e.icon
@@ -490,7 +539,7 @@ func _picker(tab:Control,key:String,current:Dictionary,pieces:Dictionary) -> voi
             if not first:
                 first=tile
     if pieces.more:
-        var more:=_gear_button(pieces.more.text)
+        var more:=_gear_button(L.game(pieces.more.text))
         groups.add_child(more)
         more.pressed.connect(func():
             requested=key
