@@ -3,6 +3,9 @@ extends Node
 ## Only uses nodes constructed by the game. No changes to the game or save files.
 
 const L := preload("res://Lotus/Locale.gd")
+const CraftPicker := preload("res://Lotus/CraftPicker.gd")
+const ChroniclePin := preload("res://Lotus/ChroniclePin.gd")
+const GAME_SCREEN := "res://src/Ui/GameScreen.cs"
 const CELL := 68
 const GAP := 6
 const GOLD := Color("f4ce79")
@@ -38,6 +41,11 @@ func _ready() -> void:
     get_tree().node_added.connect(_added)
 
 func _added(node: Node) -> void:
+    if node is Control and node.get_script():
+        if node.get_script().resource_path == GAME_SCREEN:
+            _pin.call_deferred(node.get_instance_id())
+        elif node.has_method("BriefOf"):
+            _picker.call_deferred(node.get_instance_id())
     if node is Label and node.name == &"KeyHint" and node.text == "Esc":
         # A key name, even when the game would translate it as "Выход".
         L.keep(node)
@@ -61,6 +69,22 @@ func _added(node: Node) -> void:
                 if child is ScrollContainer and child.get_child_count() and child.get_child(0) is VBoxContainer:
                     _page(page,child,child.get_child(0))
                     return
+
+func _pin(id: int) -> void:
+    var screen := instance_from_id(id) as Control
+    if screen and screen.is_inside_tree():
+        ChroniclePin.install(screen)
+
+func _picker(id: int) -> void:
+    var panel := instance_from_id(id) as Control
+    if not panel or not panel.is_inside_tree():
+        return
+    var screen := panel.get_parent()
+    if not screen.get_script() or screen.get_script().resource_path != GAME_SCREEN:
+        return
+    var tab := screen.get("current") as Control
+    if tab and tab.get_script() and tab.get_script().resource_path == "res://src/Ui/Tabs/CraftingTab.cs":
+        CraftPicker.install(panel, tab, self)
 
 func _page(page: VBoxContainer, scroll: ScrollContainer, column: VBoxContainer) -> void:
     var entries: Array[Dictionary] = []

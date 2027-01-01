@@ -53,6 +53,13 @@ Two mods that rearrange the same screen may conflict. If a button disappears, tr
 | **F3 · Market → Trade** | Click to select a lot. Right-click for options, including **Choose amount** for divisible stacks. **Trade** confirms the exchange. |
 | **F3 · Here → Gather** | Toggle tiers **I–VII**. Sort by **Tier** or **Rarity** and click again to reverse the order. **All** restores hidden tiers. |
 
+### In development
+
+These features are in the source tree. The v0.2.0 download predates them.
+
+- **F7 · Recipe board.** Open a material slot to see a grid of ingredients. The Roman numeral is the grade. The number beside the icon is your stock. Hover for the material's traits and the predicted result, then click to choose. **List** restores the original view.
+- **F1 · Pin chronicle.** Under **Settings → Interface & Display → The game screen**, show the left column and select the chronicle's latest lines. On F1, click **Pin chronicle** above the log to keep recent entries and the cultivation gauge visible on other tabs. Click **Unpin chronicle** to restore the current tab's filters. The pin lasts for this play session.
+
 ### Towns and events
 
 Common actions keep their places in card view. Hover over the dim **Festival** card to check the next regular celebration. When it starts, its name and the game's own action appear in that slot. Merchant and auction cards also show dates when the town supplies a schedule.
