@@ -1,0 +1,20 @@
+# Only the standalone mod, documentation and development files belong here.
+.godot/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+
+# Game distributions, saves and local preferences
+*.exe
+*.dll
+*.pck
+*.save
+*.sav
+*.zip
+*.meta.json
+*.summary.json
+lotus_gather.cfg
+data_SandboxCultivation_*/
+saves/
